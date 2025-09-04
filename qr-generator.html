@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generador de QR por mesa — Tubarapp</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial; margin: 20px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px; margin: 10px 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    label { font-weight: 700; }
+    input, select, button { padding: 8px 10px; border-radius: 8px; border: 1px solid #ccc; }
+    button { cursor: pointer; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px; margin-top: 14px; }
+    .tile { border: 1px dashed #bbb; border-radius: 12px; padding: 10px; text-align: center; }
+    .title { font-weight: 800; }
+    .print-note { color: #666; font-size: 12px; }
+    @media print {
+      .no-print { display: none; }
+      .grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      body { margin: 10mm; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🧩 Generador de códigos QR por mesa</h1>
+  <p class="print-note">Rellena los campos y pulsa <strong>Generar</strong>. Luego imprime esta página.</p>
+
+  <div class="card no-print">
+    <div class="row">
+      <label for="base">URL base:</label>
+      <input id="base" value="https://tubarapp.com" style="min-width: 260px" />
+      <label for="modo">Modo:</label>
+      <select id="modo">
+        <option value="query">?mesa=N (recomendado)</option>
+        <option value="subruta">/mesa/N</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top: 8px;">
+      <label>Desde</label><input id="desde" type="number" value="1" min="1" style="width: 90px" />
+      <label>Hasta</label><input id="hasta" type="number" value="10" min="1" style="width: 90px" />
+      <button id="go">Generar</button>
+    </div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <p class="print-note">Consejo: imprime en A4, calidad alta. Puedes plastificar o pegar sobre mesas.</p>
+
+  <!-- Biblioteca QR (desde CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-M3/6AZ6cZjL9z8bV9kM8n4sEoegN0fQ7H6t/2uRrW9w9eFjVq9m3gBqlc6r3nQbJvUo+mI0f4v3W7C6rD6WQmA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    function buildUrl(base, modo, n) {
+      try { new URL(base); } catch(e) { return ""; }
+      return modo === "query" ? base.replace(/\/?$/, "") + "/?mesa=" + n : base.replace(/\/?$/, "") + "/mesa/" + n;
+    }
+
+    function generate() {
+      const base = document.getElementById("base").value.trim();
+      const modo = document.getElementById("modo").value;
+      const d = parseInt(document.getElementById("desde").value || "1", 10);
+      const h = parseInt(document.getElementById("hasta").value || "1", 10);
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      const desde = Math.min(d, h);
+      const hasta = Math.max(d, h);
+
+      for (let n = desde; n <= hasta; n++) {
+        const url = buildUrl(base, modo, n);
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        const t = document.createElement("div");
+        t.className = "title";
+        t.textContent = "Mesa " + n;
+        const u = document.createElement("div");
+        u.style.fontSize = "11px";
+        u.style.wordBreak = "break-all";
+        u.textContent = url;
+        const box = document.createElement("div");
+        box.id = "qr-" + n;
+        tile.appendChild(t);
+        tile.appendChild(box);
+        tile.appendChild(u);
+        grid.appendChild(tile);
+        new QRCode(box, { text: url, width: 150, height: 150 });
+      }
+    }
+
+    document.getElementById("go").addEventListener("click", generate);
+    // Genera ejemplo al cargar
+    generate();
+  </script>
+</body>
+</html>

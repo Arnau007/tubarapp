@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tubarapp — Juegos de mesa 🍻</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --accent:#f59e0b; --text:#e5e7eb; --muted:#9ca3af; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text); background: linear-gradient(135deg, #1f2937, #0f172a) fixed;
+      min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+    }
+    .app { width: 100%; max-width: 520px; background: rgba(17,24,39,.7); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 20px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    .sub { color: var(--muted); margin-top: 0; font-size: 14px; }
+    .pill { display: inline-flex; padding: 6px 10px; border-radius: 999px; background: rgba(245,158,11,.15); color: #fde68a; font-weight: 600; font-size: 13px; }
+    .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .btn {
+      background: var(--accent); color: #111827; border: 0; font-weight: 700; padding: 12px 16px; border-radius: 12px;
+      cursor: pointer; transition: transform .04s ease, filter .2s ease; width: 100%;
+    }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .btn.secondary { background: #1f2937; color: var(--text); border: 1px solid rgba(255,255,255,.08); }
+    .list { margin-top: 12px; display: none; }
+    .list button { width: 100%; text-align: left; padding: 12px 14px; margin: 6px 0; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.08); background: #0b1220; color: var(--text); cursor: pointer;
+    }
+    .card { margin-top: 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 14px; background: #0b1220; }
+    .title { font-weight: 800; font-size: 20px; margin-bottom: 8px; }
+    .content { font-size: 18px; line-height: 1.4; }
+    .controls { display: flex; gap: 10px; margin-top: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge { background:#0e7490; color:#e0f2fe; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .mesa { font-weight: 800; }
+    .footer { margin-top: 12px; font-size:12px; color:var(--muted) }
+    a { color:#93c5fd; }
+  </style>
+</head>
+<body>
+  <main class="app" role="main">
+    <div class="row">
+      <div>
+        <h1>🍻 Tubarapp</h1>
+        <p class="sub">Juegos rápidos para tu mesa <span id="mesaTag" class="mesa"></span></p>
+      </div>
+      <div class="pill">Beta</div>
+    </div>
+
+    <button id="btnJuegos" class="btn" aria-expanded="false">🎲 JUEGOS</button>
+
+    <section id="listaJuegos" class="list" aria-hidden="true">
+      <button data-game="yoNunca">Yo Nunca</button>
+      <button data-game="verdadReto">Verdad o Reto</button>
+      <button data-game="rieBebe">Si te ríes, bebes</button>
+    </section>
+
+    <section id="juegoArea" class="card" hidden>
+      <div class="row">
+        <div class="title" id="tituloJuego"></div>
+        <span id="badgeTurno" class="badge" hidden>Ronda</span>
+      </div>
+      <p id="contenidoJuego" class="content"></p>
+
+      <div class="controls">
+        <button id="btnSiguiente" class="btn">➡️ Siguiente</button>
+        <button id="btnVolver" class="btn secondary">⬅️ Volver</button>
+      </div>
+    </section>
+
+    <p class="footer">
+      ⚠️ Solo para mayores de edad. Bebe con responsabilidad. Si conduces, no bebas. <br/>
+      Privacidad: no guardamos datos personales en este prototipo.
+    </p>
+  </main>
+
+  <script>
+    // Utilidad: obtiene parámetros ?mesa=
+    function getParam(name) {
+      const p = new URLSearchParams(location.search);
+      return p.get(name);
+    }
+
+    // Estado UI
+    const btnJuegos = document.getElementById("btnJuegos");
+    const listaJuegos = document.getElementById("listaJuegos");
+    const juegoArea = document.getElementById("juegoArea");
+    const tituloJuego = document.getElementById("tituloJuego");
+    const contenidoJuego = document.getElementById("contenidoJuego");
+    const btnSiguiente = document.getElementById("btnSiguiente");
+    const btnVolver = document.getElementById("btnVolver");
+    const mesaTag = document.getElementById("mesaTag");
+    const badgeTurno = document.getElementById("badgeTurno");
+
+    // Mensaje de mesa en cabecera
+    const mesa = getParam("mesa");
+    mesaTag.textContent = mesa ? `#${mesa}` : "";
+    if (!mesa) {
+      mesaTag.insertAdjacentHTML("afterend", ' <span class="muted">(usa códigos QR por mesa: ?mesa=1,2,3…)</span>');
+    }
+
+    // Datos de juegos (contenido de ejemplo)
+    const juegos = {
+      yoNunca: {
+        titulo: "Yo Nunca 🍻",
+        frases: [
+          "Yo nunca he llegado tarde al trabajo por salir de fiesta.",
+          "Yo nunca he mentido para evitar una cita.",
+          "Yo nunca he hecho trampa en un examen.",
+          "Yo nunca me he ido sin pagar una ronda.",
+          "Yo nunca me he quedado dormid@ en el transporte público.",
+          "Yo nunca he usado una excusa absurda para irme de una fiesta."
+        ]
+      },
+      verdadReto: {
+        titulo: "Verdad o Reto 🎭",
+        frases: [
+          "Verdad: ¿Qué es lo más vergonzoso que te ha pasado en un bar?",
+          "Reto: Habla con un acento raro hasta tu siguiente turno.",
+          "Verdad: ¿A quién elegirías del grupo para una cita?",
+          "Reto: Canta el estribillo de tu canción favorita.",
+          "Verdad: ¿Cuál fue tu última búsqueda en el móvil?",
+          "Reto: Baila 10 segundos como si nadie mirara."
+        ]
+      },
+      rieBebe: {
+        titulo: "Si te ríes, bebes 😂",
+        frases: [
+          "Mira a los demás fijamente sin reír. Si te ríes, bebes.",
+          "Cuenta un chiste. Si nadie se ríe, bebes tú.",
+          "Haz tu mejor cara graciosa. Si alguien se ríe, bebe.",
+          "Intercambiad un objeto. Si alguien se confunde, bebe.",
+          "Juega al "no parpadees" con la persona de tu derecha. Quien parpadee, bebe."
+        ]
+      }
+    };
+
+    let juegoActivo = null;
+    let turno = 1;
+
+    btnJuegos.addEventListener("click", () => {
+      const open = listaJuegos.style.display === "block";
+      listaJuegos.style.display = open ? "none" : "block";
+      btnJuegos.setAttribute("aria-expanded", String(!open));
+      listaJuegos.setAttribute("aria-hidden", String(open));
+    });
+
+    listaJuegos.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-game]");
+      if (!btn) return;
+      mostrarJuego(btn.getAttribute("data-game"));
+    });
+
+    function mostrarJuego(nombre) {
+      juegoActivo = juegos[nombre];
+      turno = 1;
+      tituloJuego.textContent = juegoActivo.titulo;
+      contenidoJuego.textContent = "Pulsa "Siguiente" para comenzar.";
+      badgeTurno.hidden = false;
+      badgeTurno.textContent = "Ronda " + turno;
+      listaJuegos.style.display = "none";
+      juegoArea.hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nuevoReto() {
+      if (!juegoActivo) return;
+      const frases = juegoActivo.frases;
+      const idx = Math.floor(Math.random() * frases.length);
+      contenidoJuego.textContent = frases[idx];
+      turno += 1;
+      badgeTurno.textContent = "Ronda " + turno;
+    }
+
+    function volverMenu() {
+      juegoArea.hidden = true;
+      listaJuegos.style.display = "block";
+      badgeTurno.hidden = true;
+    }
+
+    btnSiguiente.addEventListener("click", nuevoReto);
+    btnVolver.addEventListener("click", volverMenu);
+
+    // Mejora: agita el botón en móviles al primer toque (feedback rápido)
+    btnSiguiente.addEventListener("touchstart", () => {
+      btnSiguiente.style.transform = "scale(.98)";
+      setTimeout(() => (btnSiguiente.style.transform = "scale(1)"), 100);
+    });
+  </script>
+</body>
+</html>
